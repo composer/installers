@@ -245,7 +245,11 @@ will be disabled.
 }
 ```
 
-Otherwise a single installer or an array of installers may be specified.
+Otherwise a single installer or an array of installers may be specified. Installers
+are identified by the framework prefix of the package types they handle, i.e. the part
+before the first `-`: use `"wordpress"` to disable the installer for `wordpress-plugin`,
+`wordpress-theme`, etc. The full list of names is the keys of `$supportedTypes` in
+[Installer.php](src/Composer/Installers/Installer.php).
 
 ```json
 {
