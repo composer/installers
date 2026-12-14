@@ -510,6 +510,64 @@ class InstallerTest extends TestCase
         $this->assertEquals(getcwd() . '/Plugin/FTP/', $result);
     }
 
+    /**
+     * @dataProvider invalidInstallerNameProvider
+     * @param array<string, mixed> $extra
+     */
+    public function testInvalidInstallerNameIsRejected(string $type, array $extra, ?string $targetDir = null): void
+    {
+        $installer = new Installer($this->io, $this->composer);
+        $package = new Package('acme/evil', '1.0.0', '1.0.0');
+        $package->setType($type);
+        $package->setExtra($extra);
+        if ($targetDir !== null) {
+            $package->setTargetDir($targetDir);
+        }
+
+        $this->expectException(\InvalidArgumentException::class);
+        $installer->getInstallPath($package);
+    }
+
+    /**
+     * @return array<array{0: string, 1: array<string, mixed>, 2?: string}>
+     */
+    public function invalidInstallerNameProvider(): array
+    {
+        return array(
+            array('drupal-module', array('installer-name' => '../../../..')),
+            array('drupal-module', array('installer-name' => '../../vendor/composer/installers')),
+            array('drupal-module', array('installer-name' => '..')),
+            array('drupal-module', array('installer-name' => '.')),
+            array('drupal-module', array('installer-name' => 'foo\\..\\..')),
+            array('drupal-module', array('installer-name' => "foo\0")),
+            array('drupal-module', array('installer-name' => '/etc')),
+            array('drupal-module', array('installer-name' => 'C:')),
+            array('drupal-module', array('installer-name' => '.. ')),
+            array('drupal-module', array('installer-name' => '...')),
+            array('drupal-module', array('installer-name' => 'foo/../..')),
+            array('drupal-module', array('installer-name' => 'foo//bar')),
+            array('oxid-module', array('installer-name' => 'acme/..')),
+            array('microweber-module', array(), '.. /.. '),
+            array('tao-extension', array('tao-extension-name' => '')),
+            array('tastyigniter-theme', array('tastyigniter-theme' => array('code' => 'ti-theme-'))),
+            array('mautic-plugin', array('install-directory-name' => '../../..')),
+            array('tao-extension', array('tao-extension-name' => '../..')),
+            array('tastyigniter-theme', array('tastyigniter-theme' => array('code' => '../..'))),
+            array('tastyigniter-extension', array('tastyigniter-extension' => array('code' => 'acme./etc'))),
+        );
+    }
+
+    public function testInstallerNameWithSubdirectory(): void
+    {
+        $installer = new Installer($this->io, $this->composer);
+        $package = new Package('acme/mymodule', '1.0.0', '1.0.0');
+        // e.g. OXID relies on vendor/module names
+        $package->setType('drupal-module');
+        $package->setExtra(array('installer-name' => 'acme/mymodule'));
+        $result = $installer->getInstallPath($package);
+        $this->assertEquals(getcwd() . '/modules/acme/mymodule/', $result);
+    }
+
     public function testCustomTypePath(): void
     {
         $installer = new Installer($this->io, $this->composer);

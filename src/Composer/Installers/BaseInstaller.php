@@ -49,6 +49,8 @@ abstract class BaseInstaller
             $availableVars['name'] = $extra['installer-name'];
         }
 
+        $this->validateInstallVars($availableVars, $prettyName);
+
         $extra = $this->composer->getPackage()->getExtra();
         if (!empty($extra['installer-paths'])) {
             $customPath = $this->mapCustomInstallPaths($extra['installer-paths'], $prettyName, $type, $vendor);
@@ -64,6 +66,44 @@ abstract class BaseInstaller
         }
 
         return $this->templatePath($locations[$packageType], $availableVars);
+    }
+
+    /**
+     * Vars can come from the package's own metadata (installer-name, target-dir, installer-specific extras),
+     * so they must not be able to escape their location. Sub-directories are fine (e.g. OXID vendor/module).
+     *
+     * @param array<string, string> $vars
+     */
+    private function validateInstallVars(array $vars, string $prettyName): void
+    {
+        foreach ($vars as $var => $value) {
+            // bitrix_dir comes from the root package
+            if ($var === 'bitrix_dir') {
+                continue;
+            }
+
+            $value = (string) $value;
+            if ($value === '' && $var === 'vendor') {
+                continue;
+            }
+
+            // reject empty segments, dot-only segments (Windows strips trailing dots/spaces so ".. " acts as ".."), drive letters and NUL
+            $valid = !preg_match('{[:\x00]}', $value);
+            foreach (preg_split('{[/\\\\]}', $value) ?: array('') as $segment) {
+                if (rtrim($segment, '. ') === '') {
+                    $valid = false;
+                }
+            }
+
+            if (!$valid) {
+                throw new \InvalidArgumentException(sprintf(
+                    'Package "%s" resolved to an invalid install %s "%s", it must be a relative directory name without empty or dot segments. Check its extra.installer-name.',
+                    $prettyName,
+                    $var,
+                    $value
+                ));
+            }
+        }
     }
 
     /**
