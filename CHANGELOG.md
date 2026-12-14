@@ -1,5 +1,16 @@
 # Change Log
 
+## v2.4.0 - 2026-12-14
+
+### Security
+* Security: Fixed package-controlled install names (`extra.installer-name` and installer-specific extras) allowing a package to install itself outside its intended directory via path separators or `..` segments (GHSA-cq4x-wmwc-7frq)
+
+### Added
+* Added BackdropInstaller with `backdrop-core`, `backdrop-module`, `backdrop-theme`, `backdrop-layout`, `backdrop-profile` and `backdrop-drush` types (#559)
+
+### Removed
+* Removed REDAXO installers (`redaxo-*` and `redaxo5-*` types) (#546)
+
 ## v2.3.0 - 2024-06-24
 
 ### Added
